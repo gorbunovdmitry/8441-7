@@ -174,7 +174,8 @@
   var WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbx3v1T7CSkNSMkcEmcGQNS4vGWEfNSBN48MLclG-OtVgiRrKa5Kv39-Ondq0DYyFEE/exec"; // BUILD:WEBHOOK
 
   var EXP = CONFIG.exp, VAR = CONFIG.num, MODE = CONFIG.mode;  // 'fd' — фейк-дор, 'svy' — опрос
-  var TAG = MODE === 'svy' ? 'svy' : ('var' + VAR);
+  var TAG = 'var' + VAR;  // суффикс событий
+  var STORE = MODE === 'svy' ? 'svy' : TAG;  // ключи защиты от повторов: у опроса свои, не пересекаются со старым вариантом 1
   var Q = new URLSearchParams(location.search);
   var CTX = { cohort: Q.get('cohort') || '', rid: Q.get('rid') || '', fd: Q.get('fd') || '', ext: Q.get('ext') === '1' };
 
@@ -182,7 +183,7 @@
 
   // ====== блокировка повтора, финальный экран ======
   function trapBack(){ try{ history.pushState(null, '', location.href); window.addEventListener('popstate', function(){ history.pushState(null, '', location.href); }); }catch(e){} }
-  var LOCK_KEY = 'alfa' + EXP + '_done_' + TAG;
+  var LOCK_KEY = 'alfa' + EXP + '_done_' + STORE;
   var TEST_MODE = /[?&]test=1(&|$)/.test(location.search);
   function isLocked(){ if(TEST_MODE) return false; try{ return localStorage.getItem(LOCK_KEY) === '1'; }catch(e){ return false; } }
   function setLock(kind){ if(TEST_MODE) return; try{ localStorage.setItem(LOCK_KEY, '1'); localStorage.setItem(LOCK_KEY + '_kind', kind); }catch(e){} }
@@ -211,7 +212,7 @@
     try{ if(typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', name, p); }catch(e){}
   }
   function initAnalyticsIdentity(){ try{ if(typeof window.ym === 'function'){ window.ym(YM_ID, 'userParams', { alfa_cid: CID }); window.ym(YM_ID, 'params', { alfa_sid: SID, alfa_variant: TAG, alfa_cohort: CTX.cohort }); } }catch(e){} }
-  var FIRED_KEY = 'alfa' + EXP + '_fired_' + TAG;
+  var FIRED_KEY = 'alfa' + EXP + '_fired_' + STORE;
   var fired = (function(){ if(TEST_MODE) return {}; try{ return JSON.parse(localStorage.getItem(FIRED_KEY) || '{}'); }catch(e){ return {}; } })();
   function once(name, extra){ if(fired[name]) return; fired[name] = 1; if(!TEST_MODE){ try{ localStorage.setItem(FIRED_KEY, JSON.stringify(fired)); }catch(e){} } track(name, extra); }
   function ev(base){ return EXP + '_' + base + '_' + TAG; }
